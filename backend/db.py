@@ -7,8 +7,9 @@ sample data the first time the database is empty.
 The dashboard KPIs are computed in `summary()`.
 """
 
+import calendar
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 import asyncpg
@@ -19,6 +20,15 @@ DATABASE_URL = os.getenv(
 
 # Shared connection pool, set by init_db().
 pool: asyncpg.Pool | None = None
+
+# The business runs on Malaysia time (UTC+8, no daylight saving). The server
+# clock is UTC, so date.today() would still be "yesterday" before 8am MYT.
+MYT = timezone(timedelta(hours=8))
+
+
+def today_myt() -> date:
+    """Today's calendar date in Malaysia."""
+    return datetime.now(MYT).date()
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS sales (
@@ -145,6 +155,74 @@ async def summary(conn, month=None, category=None, channel=None):
 
 
 # --------------------------------------------------------------------------- #
+# Pace to target
+# --------------------------------------------------------------------------- #
+
+def compute_pace(month: str, today: date, mtd: float, target):
+    """Run-rate forecast for a 'YYYY-MM' month as of `today`.
+
+    Pure function (no DB) so the edge cases are easy to check:
+      - past month:   every day has elapsed, so projected == actual total
+      - future month: 0 days elapsed, so there is nothing to project (None)
+      - month length comes from the calendar (28/29/30/31, leap years)
+      - no target (or 0): pace vs target is None rather than a division error
+    """
+    year, mon = (int(p) for p in month.split("-"))
+    days_in_month = calendar.monthrange(year, mon)[1]
+    first_day = date(year, mon, 1)
+    last_day = date(year, mon, days_in_month)
+
+    if today > last_day:
+        period, days_elapsed = "past", days_in_month
+    elif today < first_day:
+        period, days_elapsed = "future", 0
+    else:
+        period, days_elapsed = "current", today.day  # today counts as elapsed
+
+    projected = mtd / days_elapsed * days_in_month if days_elapsed else None
+
+    target = float(target) if target else None
+    if projected is not None and target:
+        pace_gap = projected - target
+        pace_pct = round(projected / target * 100, 1)
+        status = "on_track" if projected >= target else "at_risk"
+    else:
+        pace_gap = pace_pct = status = None
+
+    return {
+        "month": month,
+        "today": today.isoformat(),
+        "period": period,
+        "days_elapsed": days_elapsed,
+        "days_in_month": days_in_month,
+        "mtd_revenue": round(mtd, 2),
+        "projected_revenue": round(projected, 2) if projected is not None else None,
+        "target": target,
+        "pace_gap": round(pace_gap, 2) if pace_gap is not None else None,
+        "pace_pct": pace_pct,
+        "status": status,
+    }
+
+
+async def pace(conn, month):
+    """Pace to target for a month. Uses all categories and channels, since the
+    monthly target is company-wide; sales dated after today are not counted."""
+    today = today_myt()
+    rows = await conn.fetch(
+        "SELECT quantity, unit_price, discount_pct FROM sales"
+        " WHERE status = 'completed'"
+        " AND to_char(sale_date, 'YYYY-MM') = $1 AND sale_date <= $2",
+        month,
+        today,
+    )
+    mtd = sum(_line_net(r) for r in rows)
+    target = await conn.fetchval(
+        "SELECT target_amount FROM monthly_targets WHERE month = $1", month
+    )
+    return compute_pace(month, today, mtd, target)
+
+
+# --------------------------------------------------------------------------- #
 # Sales CRUD
 # --------------------------------------------------------------------------- #
 
@@ -215,7 +293,7 @@ async def seed_if_empty(conn):
     if n and n > 0:
         return
 
-    today = date.today()
+    today = today_myt()
     categories = [
         ("Cafe", ["Latte", "Iced Tea", "Sandwich", "Protein Bar"]),
         ("Pro Shop", ["Paddle", "Grip Tape", "Ball Pack", "Cap"]),
