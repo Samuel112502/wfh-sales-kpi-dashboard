@@ -6,6 +6,7 @@ import Breakdown from "./components/Breakdown.jsx";
 import AddSaleForm from "./components/AddSaleForm.jsx";
 import SalesTable from "./components/SalesTable.jsx";
 import PaceToTarget from "./components/PaceToTarget.jsx";
+import TargetsPanel from "./components/TargetsPanel.jsx";
 
 function currentMonth() {
   const d = new Date();
@@ -68,6 +69,8 @@ export default function App() {
       )}
 
       <AddSaleForm options={options} onCreated={load} />
+
+      <TargetsPanel onSaved={load} />
 
       <SalesTable sales={sales} onDeleted={load} />
     </div>

@@ -31,3 +31,12 @@ export const createSale = (body) =>
   });
 
 export const deleteSale = (id) => request(`/api/sales/${id}`, { method: "DELETE" });
+
+export const getTargets = () => request(`/api/targets`);
+
+export const saveTarget = (month, targetAmount) =>
+  request(`/api/targets/${month}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target_amount: targetAmount }),
+  });
