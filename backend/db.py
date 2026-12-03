@@ -102,10 +102,10 @@ def _build_filters(month, category, channel):
 
 async def summary(conn, month=None, category=None, channel=None):
     where, params = _build_filters(month, category, channel)
+    all_rows = await conn.fetch(f"SELECT * FROM sales {where}", *params)
     # Refunded sales earned nothing: KPIs count completed sales only.
-    status_clause = "status = 'completed'"
-    where = f"{where} AND {status_clause}" if where else f"WHERE {status_clause}"
-    rows = await conn.fetch(f"SELECT * FROM sales {where}", *params)
+    rows = [r for r in all_rows if r["status"] == "completed"]
+    refunded = [r for r in all_rows if r["status"] == "refunded"]
 
     # Totals
     total_revenue = 0.0
@@ -140,12 +140,21 @@ async def summary(conn, month=None, category=None, channel=None):
     # (no month selected, no target row, or a zero target).
     attainment_pct = round(total_revenue / float(target) * 100, 1) if target else None
 
+    # Refunds: share of all orders that were refunded, and the money given back.
+    refund_count = len(refunded)
+    refund_amount = sum(_line_net(r) for r in refunded)
+    all_orders = order_count + refund_count
+    refund_rate_pct = round(refund_count / all_orders * 100, 1) if all_orders else None
+
     return {
         "total_revenue": round(total_revenue, 2),
         "order_count": order_count,
         "avg_order_value": round(aov, 2),
         "target": float(target) if target is not None else None,
         "attainment_pct": attainment_pct,
+        "refund_count": refund_count,
+        "refund_amount": round(refund_amount, 2),
+        "refund_rate_pct": refund_rate_pct,
         "by_category": [
             {"category": k, "revenue": round(v, 2)} for k, v in sorted(by_category.items())
         ],

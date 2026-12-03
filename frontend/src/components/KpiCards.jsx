@@ -7,6 +7,8 @@ export default function KpiCards({ summary }) {
     { label: "Orders", value: summary.order_count },
     { label: "Avg Order Value", value: rm(summary.avg_order_value) },
     { label: "Target Attainment", value: pct(summary.attainment_pct) },
+    { label: "Refund Rate", value: pct(summary.refund_rate_pct) },
+    { label: "Refunded Amount", value: rm(summary.refund_amount) },
   ];
 
   return (
