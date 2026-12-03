@@ -15,14 +15,23 @@ function initialTheme() {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function currentMonth() {
+// The dashboard opens on this month: year and month as text, e.g. "2026" and "12".
+function currentPeriod() {
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return { year: String(d.getFullYear()), quarter: "", month: String(d.getMonth() + 1) };
+}
+
+// Short label for file names, e.g. "2026-12", "2026-Q4", "2026", "all-years-12".
+function periodLabel({ year, quarter, month }) {
+  const parts = [year || "all-years"];
+  if (quarter) parts.push(`Q${quarter}`);
+  if (month) parts.push(month.padStart(2, "0"));
+  return parts.join("-");
 }
 
 export default function App() {
-  const [filters, setFilters] = useState({ month: currentMonth(), category: "", channel: "" });
-  const [options, setOptions] = useState({ categories: [], channels: [], months: [] });
+  const [filters, setFilters] = useState({ ...currentPeriod(), category: "", channel: "" });
+  const [options, setOptions] = useState({ categories: [], channels: [], years: [] });
   const [summary, setSummary] = useState(null);
   const [sales, setSales] = useState([]);
   const [pace, setPace] = useState(null);
@@ -40,8 +49,10 @@ export default function App() {
       const [s, list, p] = await Promise.all([
         api.getSummary(filters),
         api.getSales(filters),
-        // Pace is per month, so there is nothing to show for "All months".
-        filters.month ? api.getPace(filters.month) : null,
+        // Pace is per single month: it needs both a year and a month.
+        filters.year && filters.month
+          ? api.getPace(`${filters.year}-${filters.month.padStart(2, "0")}`)
+          : null,
       ]);
       setSummary(s);
       setSales(list);
@@ -91,9 +102,9 @@ export default function App() {
 
       <AddSaleForm options={options} onCreated={load} />
 
-      <TargetsPanel onSaved={load} />
+      <TargetsPanel filters={filters} onSaved={load} />
 
-      <SalesTable sales={sales} month={filters.month} onDeleted={load} />
+      <SalesTable sales={sales} period={periodLabel(filters)} onDeleted={load} />
     </div>
   );
 }

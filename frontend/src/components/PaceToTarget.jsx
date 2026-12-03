@@ -1,5 +1,5 @@
 import React from "react";
-import { rm, pct } from "../format.js";
+import { monthLabel, rm, pct } from "../format.js";
 
 const STATUS = {
   on_track: { label: "On track", className: "on-track" },
@@ -18,7 +18,7 @@ export default function PaceToTarget({ pace }) {
     return (
       <div className="panel">
         <h2>Pace to Target</h2>
-        <p className="muted">Select a month to see its pace to target.</p>
+        <p className="muted">Pick a year and a month to see its pace to target.</p>
       </div>
     );
   }
@@ -39,7 +39,7 @@ export default function PaceToTarget({ pace }) {
   return (
     <div className="panel">
       <div className="pace-head">
-        <h2>Pace to Target · {pace.month}</h2>
+        <h2>Pace to Target · {monthLabel(pace.month)}</h2>
         {status ? (
           <span className={`pace-status ${status.className}`}>{status.label}</span>
         ) : (

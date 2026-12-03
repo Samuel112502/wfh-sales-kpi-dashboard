@@ -16,9 +16,8 @@ const CSV_COLUMNS = [
   { key: "status", label: "Status" },
 ];
 
-export default function SalesTable({ sales, month, onDeleted }) {
-  const exportCsv = () =>
-    downloadCsv(`sales-${month || "all-months"}.csv`, CSV_COLUMNS, sales);
+export default function SalesTable({ sales, period, onDeleted }) {
+  const exportCsv = () => downloadCsv(`sales-${period}.csv`, CSV_COLUMNS, sales);
 
   const remove = async (id) => {
     if (!confirm("Delete this sale?")) return;

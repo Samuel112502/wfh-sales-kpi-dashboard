@@ -80,12 +80,17 @@ def _line_net(r):
 # Filters
 # --------------------------------------------------------------------------- #
 
-def _build_filters(month, category, channel):
-    """Return (where_sql, params) for the shared sales filters."""
+def _build_filters(year, quarter, month, category, channel):
+    """Return (where_sql, params) for the shared sales filters.
+
+    year / quarter / month are numbers and combine freely, e.g. month=12 with
+    no year means "every December".
+    """
     clauses, params = [], []
-    if month:
-        params.append(month)
-        clauses.append(f"to_char(sale_date, 'YYYY-MM') = ${len(params)}")
+    for part, value in (("YEAR", year), ("QUARTER", quarter), ("MONTH", month)):
+        if value:
+            params.append(value)
+            clauses.append(f"EXTRACT({part} FROM sale_date)::int = ${len(params)}")
     if category:
         params.append(category)
         clauses.append(f"category = ${len(params)}")
@@ -96,12 +101,24 @@ def _build_filters(month, category, channel):
     return where, params
 
 
+async def _period_targets(conn, year, quarter, month):
+    """Monthly targets ({'YYYY-MM': amount}) that fall inside the period."""
+    rows = await conn.fetch("SELECT month, target_amount FROM monthly_targets")
+    targets = {}
+    for r in rows:
+        y, m = (int(p) for p in r["month"].split("-"))
+        q = (m - 1) // 3 + 1
+        if (not year or y == year) and (not quarter or q == quarter) and (not month or m == month):
+            targets[r["month"]] = float(r["target_amount"])
+    return targets
+
+
 # --------------------------------------------------------------------------- #
 # Summary KPIs
 # --------------------------------------------------------------------------- #
 
-async def summary(conn, month=None, category=None, channel=None):
-    where, params = _build_filters(month, category, channel)
+async def summary(conn, year=None, quarter=None, month=None, category=None, channel=None):
+    where, params = _build_filters(year, quarter, month, category, channel)
     all_rows = await conn.fetch(f"SELECT * FROM sales {where}", *params)
     # Refunded sales earned nothing: KPIs count completed sales only.
     rows = [r for r in all_rows if r["status"] == "completed"]
@@ -130,15 +147,16 @@ async def summary(conn, month=None, category=None, channel=None):
         ch = r["channel"]
         by_channel[ch] = by_channel.get(ch, 0.0) + _line_net(r)
 
-    # Target attainment for the selected month
-    target = None
-    if month:
-        target = await conn.fetchval(
-            "SELECT target_amount FROM monthly_targets WHERE month = $1", month
-        )
-    # Revenue as a share of the month's target; None when there is no target
-    # (no month selected, no target row, or a zero target).
-    attainment_pct = round(total_revenue / float(target) * 100, 1) if target else None
+    # Target attainment for the selected period: the sum of its monthly targets.
+    # Only when every month that has sales also has a target; otherwise sales
+    # from a month without a target would inflate the percentage.
+    targets = await _period_targets(conn, year, quarter, month)
+    sale_months = {r["sale_date"].strftime("%Y-%m") for r in rows}
+    if targets and sale_months <= set(targets):
+        target = sum(targets.values())
+    else:
+        target = None
+    attainment_pct = round(total_revenue / target * 100, 1) if target else None
 
     # Refunds: share of all orders that were refunded, and the money given back.
     refund_count = len(refunded)
@@ -236,8 +254,8 @@ async def pace(conn, month):
 # Sales CRUD
 # --------------------------------------------------------------------------- #
 
-async def list_sales(conn, month=None, category=None, channel=None):
-    where, params = _build_filters(month, category, channel)
+async def list_sales(conn, year=None, quarter=None, month=None, category=None, channel=None):
+    where, params = _build_filters(year, quarter, month, category, channel)
     rows = await conn.fetch(
         f"SELECT * FROM sales {where} ORDER BY sale_date DESC, id DESC", *params
     )
@@ -273,21 +291,26 @@ async def delete_sale(conn, sale_id):
 async def filters(conn):
     cats = await conn.fetch("SELECT DISTINCT category FROM sales ORDER BY category")
     chans = await conn.fetch("SELECT DISTINCT channel FROM sales ORDER BY channel")
-    months = await conn.fetch(
-        "SELECT DISTINCT to_char(sale_date, 'YYYY-MM') AS m FROM sales ORDER BY m DESC"
+    # Years with sales or a target (so a target set for next year is selectable).
+    years = await conn.fetch(
+        "SELECT EXTRACT(YEAR FROM sale_date)::int AS y FROM sales"
+        " UNION SELECT split_part(month, '-', 1)::int FROM monthly_targets"
+        " ORDER BY y DESC"
     )
     return {
         "categories": [r["category"] for r in cats],
         "channels": [r["channel"] for r in chans],
-        "months": [r["m"] for r in months],
+        "years": [r["y"] for r in years],
     }
 
 
-async def list_targets(conn):
-    rows = await conn.fetch(
-        "SELECT month, target_amount FROM monthly_targets ORDER BY month DESC"
-    )
-    return [{"month": r["month"], "target_amount": float(r["target_amount"])} for r in rows]
+async def list_targets(conn, year=None, quarter=None, month=None):
+    """Monthly targets inside the period, newest first."""
+    targets = await _period_targets(conn, year, quarter, month)
+    return [
+        {"month": m, "target_amount": amount}
+        for m, amount in sorted(targets.items(), reverse=True)
+    ]
 
 
 async def set_target(conn, month, amount):

@@ -30,9 +30,17 @@ class TargetIn(BaseModel):
 
 
 @router.get("/summary")
-async def get_summary(month: str | None = None, category: str | None = None, channel: str | None = None):
+async def get_summary(
+    year: int | None = Query(None, ge=2000, le=2100),
+    quarter: int | None = Query(None, ge=1, le=4),
+    month: int | None = Query(None, ge=1, le=12),
+    category: str | None = None,
+    channel: str | None = None,
+):
     async with db.pool.acquire() as conn:
-        return await db.summary(conn, month, category, channel)
+        return await db.summary(
+            conn, year=year, quarter=quarter, month=month, category=category, channel=channel
+        )
 
 
 @router.get("/pace")
@@ -43,9 +51,17 @@ async def get_pace(month: str = Query(..., pattern=r"^\d{4}-(0[1-9]|1[0-2])$")):
 
 
 @router.get("/sales")
-async def get_sales(month: str | None = None, category: str | None = None, channel: str | None = None):
+async def get_sales(
+    year: int | None = Query(None, ge=2000, le=2100),
+    quarter: int | None = Query(None, ge=1, le=4),
+    month: int | None = Query(None, ge=1, le=12),
+    category: str | None = None,
+    channel: str | None = None,
+):
     async with db.pool.acquire() as conn:
-        return await db.list_sales(conn, month, category, channel)
+        return await db.list_sales(
+            conn, year=year, quarter=quarter, month=month, category=category, channel=channel
+        )
 
 
 @router.post("/sales")
@@ -68,9 +84,13 @@ async def get_filters():
 
 
 @router.get("/targets")
-async def get_targets():
+async def get_targets(
+    year: int | None = Query(None, ge=2000, le=2100),
+    quarter: int | None = Query(None, ge=1, le=4),
+    month: int | None = Query(None, ge=1, le=12),
+):
     async with db.pool.acquire() as conn:
-        return await db.list_targets(conn)
+        return await db.list_targets(conn, year=year, quarter=quarter, month=month)
 
 
 @router.put("/targets/{month}")

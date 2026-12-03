@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from "react";
 import * as api from "../api.js";
-import { rm } from "../format.js";
+import { monthLabel, rm } from "../format.js";
 
-export default function TargetsPanel({ onSaved }) {
+export default function TargetsPanel({ filters, onSaved }) {
+  const { year, quarter, month: filterMonth } = filters;
   const [targets, setTargets] = useState([]);
   const [month, setMonth] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const loadTargets = () => api.getTargets().then(setTargets).catch(() => {});
+  const loadTargets = () =>
+    api.getTargets({ year, quarter, month: filterMonth }).then(setTargets).catch(() => {});
 
+  // Reload whenever the period in the filter bar changes.
   useEffect(() => {
     loadTargets();
-  }, []);
+  }, [year, quarter, filterMonth]);
+
+  const total = targets.reduce((sum, t) => sum + t.target_amount, 0);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -74,7 +79,7 @@ export default function TargetsPanel({ onSaved }) {
           <tbody>
             {targets.map((t) => (
               <tr key={t.month}>
-                <td>{t.month}</td>
+                <td>{monthLabel(t.month)}</td>
                 <td className="num">{rm(t.target_amount)}</td>
                 <td>
                   <button className="link-btn" onClick={() => edit(t)}>
@@ -84,6 +89,13 @@ export default function TargetsPanel({ onSaved }) {
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr>
+              <td>{targets.length ? "Total for this period" : "No targets in this period"}</td>
+              <td className="num">{targets.length ? rm(total) : ""}</td>
+              <td></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </div>

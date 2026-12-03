@@ -32,7 +32,7 @@ export const createSale = (body) =>
 
 export const deleteSale = (id) => request(`/api/sales/${id}`, { method: "DELETE" });
 
-export const getTargets = () => request(`/api/targets`);
+export const getTargets = (q) => request(`/api/targets${qs(q)}`);
 
 export const saveTarget = (month, targetAmount) =>
   request(`/api/targets/${month}`, {
