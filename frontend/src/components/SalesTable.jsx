@@ -1,8 +1,25 @@
 import React from "react";
 import * as api from "../api.js";
 import { rm } from "../format.js";
+import { downloadCsv } from "../csv.js";
 
-export default function SalesTable({ sales, onDeleted }) {
+// Columns in the downloaded CSV: which field to read, and its heading.
+const CSV_COLUMNS = [
+  { key: "sale_date", label: "Date" },
+  { key: "product", label: "Product" },
+  { key: "category", label: "Category" },
+  { key: "channel", label: "Channel" },
+  { key: "quantity", label: "Quantity" },
+  { key: "unit_price", label: "Unit Price (RM)" },
+  { key: "discount_pct", label: "Discount %" },
+  { key: "net_amount", label: "Net Amount (RM)" },
+  { key: "status", label: "Status" },
+];
+
+export default function SalesTable({ sales, month, onDeleted }) {
+  const exportCsv = () =>
+    downloadCsv(`sales-${month || "all-months"}.csv`, CSV_COLUMNS, sales);
+
   const remove = async (id) => {
     if (!confirm("Delete this sale?")) return;
     await api.deleteSale(id);
@@ -11,7 +28,12 @@ export default function SalesTable({ sales, onDeleted }) {
 
   return (
     <div className="panel">
-      <h2>Sales ({sales.length})</h2>
+      <div className="panel-head">
+        <h2>Sales ({sales.length})</h2>
+        <button onClick={exportCsv} disabled={sales.length === 0}>
+          Download CSV
+        </button>
+      </div>
       <div className="table-wrap">
         <table>
           <thead>

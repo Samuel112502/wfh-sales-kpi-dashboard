@@ -72,7 +72,7 @@ export default function App() {
 
       <TargetsPanel onSaved={load} />
 
-      <SalesTable sales={sales} onDeleted={load} />
+      <SalesTable sales={sales} month={filters.month} onDeleted={load} />
     </div>
   );
 }
