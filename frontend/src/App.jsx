@@ -8,6 +8,13 @@ import SalesTable from "./components/SalesTable.jsx";
 import PaceToTarget from "./components/PaceToTarget.jsx";
 import TargetsPanel from "./components/TargetsPanel.jsx";
 
+// Start with the user's last choice; on a first visit, follow the computer's setting.
+function initialTheme() {
+  const saved = localStorage.getItem("theme");
+  if (saved) return saved;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 function currentMonth() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -20,6 +27,12 @@ export default function App() {
   const [sales, setSales] = useState([]);
   const [pace, setPace] = useState(null);
   const [error, setError] = useState(null);
+  const [theme, setTheme] = useState(initialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("theme", theme);
+  }, [theme]);
 
   const load = useCallback(async () => {
     try {
@@ -49,8 +62,16 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Sales KPI Dashboard</h1>
-        <p className="subtitle">Ops finance overview · all amounts in RM</p>
+        <div>
+          <h1>Sales KPI Dashboard</h1>
+          <p className="subtitle">Ops finance overview · all amounts in RM</p>
+        </div>
+        <button
+          className="theme-toggle"
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        >
+          {theme === "dark" ? "☀ Light" : "🌙 Dark"}
+        </button>
       </header>
 
       {error && <div className="error">API error: {error}</div>}

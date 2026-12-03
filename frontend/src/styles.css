@@ -1,17 +1,55 @@
+/* Light theme (default) ---------------------------------------------------- */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --line: #ececef; /* hairline dividers */
-  --border: #e8eaed; /* card borders */
-  --ink: #17191d; /* primary text */
-  --muted: #8b909a; /* secondary text */
-  --faint: #b4b8c0; /* tertiary */
-  --track: #f2f3f5; /* bar background */
-  --fill: #23262c; /* bar fill (monochrome) */
+  --bg: #f4f7fc; /* page background */
+  --surface: #ffffff; /* cards and panels */
+  --line: #e8edf5; /* hairline dividers */
+  --border: #dfe6f1; /* card borders */
+  --ink: #0f172a; /* primary text */
+  --muted: #64748b; /* secondary text */
+  --faint: #94a3b8; /* tertiary */
+  --track: #e8eef8; /* bar background */
+  --fill: #2563eb; /* bar fill */
+  --accent: #2563eb; /* buttons, highlights */
+  --accent-ink: #ffffff; /* text on accent */
+  --hover: #f5f8ff; /* table row hover */
   --danger: #b42318;
+  --danger-bg: #fef3f2;
+  --danger-line: #fecdca;
+  --danger-dot: #e04a3c;
   --ok: #067647;
+  --ok-bg: #ecfdf3;
+  --ok-dot: #12b76a;
+  --header: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #06b6d4 100%);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(37, 99, 235, 0.06);
   --radius: 12px;
-  --ring: 0 0 0 3px rgba(23, 25, 29, 0.08);
+  --ring: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+/* Dark theme: same names, different values -------------------------------- */
+[data-theme="dark"] {
+  color-scheme: dark; /* dark scrollbars and date/month pickers */
+  --bg: #14213d;
+  --surface: #1b2b4f;
+  --line: #26385f;
+  --border: #2c4170;
+  --ink: #e2e8f0;
+  --muted: #a9b8d0;
+  --faint: #64748b;
+  --track: #26385f;
+  --fill: #38bdf8;
+  --accent: #3b82f6;
+  --accent-ink: #ffffff;
+  --hover: #223664;
+  --danger: #f97066;
+  --danger-bg: rgba(240, 68, 56, 0.14);
+  --danger-line: rgba(240, 68, 56, 0.35);
+  --danger-dot: #f97066;
+  --ok: #47cd89;
+  --ok-bg: rgba(23, 178, 106, 0.14);
+  --ok-dot: #47cd89;
+  --header: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #0891b2 100%);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+  --ring: 0 0 0 3px rgba(56, 189, 248, 0.25);
 }
 
 * {
@@ -41,26 +79,42 @@ body {
 
 /* Header ------------------------------------------------------------------ */
 .app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
   margin-bottom: 32px;
+  padding: 24px 28px;
+  border-radius: var(--radius);
+  background: var(--header);
+  color: #ffffff; /* the band is dark in both themes */
+  box-shadow: var(--shadow);
 }
 
 .app-header h1 {
   margin: 0;
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .subtitle {
   margin: 4px 0 0;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.75);
   font-size: 13px;
 }
 
+.theme-toggle {
+  flex: none;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
 .error {
-  background: #fef3f2;
+  background: var(--danger-bg);
   color: var(--danger);
-  border: 1px solid #fecdca;
+  border: 1px solid var(--danger-line);
   padding: 10px 14px;
   border-radius: var(--radius);
   margin-bottom: 20px;
@@ -131,8 +185,10 @@ input:focus {
 .kpi-card {
   background: var(--surface);
   border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
   border-radius: var(--radius);
   padding: 18px 18px 16px;
+  box-shadow: var(--shadow);
 }
 
 .kpi-value {
@@ -165,6 +221,7 @@ input:focus {
   border-radius: var(--radius);
   padding: 20px;
   margin-bottom: 28px;
+  box-shadow: var(--shadow);
 }
 
 .panel-head {
@@ -251,9 +308,9 @@ button {
   font-weight: 500;
   cursor: pointer;
   padding: 9px 18px;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: #fff;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
   border-radius: 8px;
   transition: opacity 0.12s ease;
 }
@@ -317,7 +374,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover td {
-  background: #fafbfc;
+  background: var(--hover);
 }
 
 td.num,
@@ -352,21 +409,21 @@ tr.refunded td {
 }
 
 .badge.completed::before {
-  background: #12b76a;
+  background: var(--ok-dot);
 }
 
 .badge.refunded::before {
-  background: #e04a3c;
+  background: var(--danger-dot);
 }
 
 .badge.completed {
-  background: #ecfdf3;
-  color: #067647;
+  background: var(--ok-bg);
+  color: var(--ok);
 }
 
 .badge.refunded {
-  background: #fef3f2;
-  color: #b42318;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 /* Responsive -------------------------------------------------------------- */
@@ -402,12 +459,12 @@ tr.refunded td {
 }
 
 .pace-status.on-track {
-  background: #ecfdf3;
+  background: var(--ok-bg);
   color: var(--ok);
 }
 
 .pace-status.at-risk {
-  background: #fef3f2;
+  background: var(--danger-bg);
   color: var(--danger);
 }
 
