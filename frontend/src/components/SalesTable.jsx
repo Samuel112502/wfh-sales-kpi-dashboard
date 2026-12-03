@@ -2,22 +2,33 @@ import React from "react";
 import * as api from "../api.js";
 import { rm } from "../format.js";
 import { downloadCsv } from "../csv.js";
+import { downloadExcel } from "../excel.js";
+import DownloadMenu from "./DownloadMenu.jsx";
 
-// Columns in the downloaded CSV: which field to read, and its heading.
-const CSV_COLUMNS = [
-  { key: "sale_date", label: "Date" },
-  { key: "product", label: "Product" },
-  { key: "category", label: "Category" },
-  { key: "channel", label: "Channel" },
+// Columns in downloaded files: which field to read, its heading, and (Excel
+// only) a number format and a width in characters.
+const EXPORT_COLUMNS = [
+  { key: "sale_date", label: "Date", width: 12 },
+  { key: "product", label: "Product", width: 18 },
+  { key: "category", label: "Category", width: 15 },
+  { key: "channel", label: "Channel", width: 10 },
   { key: "quantity", label: "Quantity" },
-  { key: "unit_price", label: "Unit Price (RM)" },
-  { key: "discount_pct", label: "Discount %" },
-  { key: "net_amount", label: "Net Amount (RM)" },
-  { key: "status", label: "Status" },
+  { key: "unit_price", label: "Unit Price (RM)", format: "#,##0.00", width: 15 },
+  { key: "discount_pct", label: "Discount %", width: 11 },
+  { key: "net_amount", label: "Net Amount (RM)", format: "#,##0.00", width: 16 },
+  { key: "status", label: "Status", width: 11 },
 ];
 
 export default function SalesTable({ sales, period, onDeleted }) {
-  const exportCsv = () => downloadCsv(`sales-${period}.csv`, CSV_COLUMNS, sales);
+  const exportCsv = () => downloadCsv(`sales-${period}.csv`, EXPORT_COLUMNS, sales);
+
+  const exportExcel = async () => {
+    try {
+      await downloadExcel(`sales-${period}.xlsx`, EXPORT_COLUMNS, sales);
+    } catch (err) {
+      alert("Failed to create the Excel file: " + (err.message || err));
+    }
+  };
 
   const remove = async (id) => {
     if (!confirm("Delete this sale?")) return;
@@ -29,9 +40,7 @@ export default function SalesTable({ sales, period, onDeleted }) {
     <div className="panel">
       <div className="panel-head">
         <h2>Sales ({sales.length})</h2>
-        <button onClick={exportCsv} disabled={sales.length === 0}>
-          Download CSV
-        </button>
+        <DownloadMenu disabled={sales.length === 0} onCsv={exportCsv} onExcel={exportExcel} />
       </div>
       <div className="table-wrap">
         <table>

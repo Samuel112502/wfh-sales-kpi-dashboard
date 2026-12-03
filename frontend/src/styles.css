@@ -235,6 +235,46 @@ input:focus {
   margin: 0;
 }
 
+/* Download menu ------------------------------------------------------------ */
+.download-menu {
+  position: relative;
+}
+
+.download-menu > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.download-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  min-width: 160px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.download-options button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+}
+
+.download-options button:hover {
+  background: var(--hover);
+  opacity: 1;
+}
+
 .muted {
   color: var(--muted);
   font-size: 13px;
