@@ -23,6 +23,7 @@ export default function SalesTable({ sales, onDeleted }) {
               <th className="num">Qty</th>
               <th className="num">Unit</th>
               <th className="num">Disc %</th>
+              <th className="num">Net Amount</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -37,6 +38,7 @@ export default function SalesTable({ sales, onDeleted }) {
                 <td className="num">{s.quantity}</td>
                 <td className="num">{rm(s.unit_price)}</td>
                 <td className="num">{s.discount_pct}</td>
+                <td className="num">{rm(s.net_amount)}</td>
                 <td>
                   <span className={`badge ${s.status}`}>{s.status}</span>
                 </td>

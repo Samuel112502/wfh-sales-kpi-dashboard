@@ -232,7 +232,12 @@ async def list_sales(conn, month=None, category=None, channel=None):
     rows = await conn.fetch(
         f"SELECT * FROM sales {where} ORDER BY sale_date DESC, id DESC", *params
     )
-    return [dict(r) for r in rows]
+    sales = []
+    for r in rows:
+        sale = dict(r)
+        sale["net_amount"] = round(_line_net(r), 2)
+        sales.append(sale)
+    return sales
 
 
 async def create_sale(conn, s):
