@@ -9,8 +9,9 @@ The dashboard KPIs are computed in `summary()`.
 
 import calendar
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import asyncpg
 
@@ -21,9 +22,9 @@ DATABASE_URL = os.getenv(
 # Shared connection pool, set by init_db().
 pool: asyncpg.Pool | None = None
 
-# The business runs on Malaysia time (UTC+8, no daylight saving). The server
-# clock is UTC, so date.today() would still be "yesterday" before 8am MYT.
-MYT = timezone(timedelta(hours=8))
+# The business runs on Malaysia time (UTC+8). The server clock is UTC, so
+# date.today() would still be "yesterday" before 8am in Malaysia.
+MYT = ZoneInfo("Asia/Kuala_Lumpur")
 
 
 def today_myt() -> date:
